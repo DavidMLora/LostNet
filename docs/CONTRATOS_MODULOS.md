@@ -49,7 +49,7 @@ Pendiente confirmar con el servidor el esquema exacto de las respuestas de escri
 
 ## C. Mapa
 
-El mapa se monta en `#map-module` y consume los reportes y puntos seguros de forma independiente. En reportes, la referencia acepta `latitude`/`longitude` o `lat`/`lon`. Las coordenadas cero son válidas. Distingue puntos seguros y reportes aunque compartan un identificador.
+El mapa se monta en `#map` y consume los reportes y puntos seguros de forma independiente. En reportes, la referencia acepta `latitude`/`longitude` o `lat`/`lon`. Las coordenadas cero son válidas. Distingue puntos seguros y reportes aunque compartan un identificador.
 
 Usa estos eventos de `CustomEvent` en `document` para coordinar la integración:
 

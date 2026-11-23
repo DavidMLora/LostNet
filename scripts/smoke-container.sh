@@ -83,7 +83,7 @@ curl_options+=(--retry 3 --retry-connrefused --retry-delay 1 --retry-max-time 15
 for route in /dashboard /dashboard/; do
   require_running
   curl "${curl_options[@]}" --fail --location --dump-header "$proof_dir/dashboard.headers" "$base$route" --output "$proof_dir/dashboard.html" --write-out "Checked $route: HTTP %{http_code}, socket %{remote_ip}:%{remote_port}\n"
-  grep -q 'id="map-module"' "$proof_dir/dashboard.html"
+  grep -q 'id="map"' "$proof_dir/dashboard.html"
 done
 curl "${curl_options[@]}" --fail "$base/favicon.jpg" --output /dev/null
 status="$(curl "${curl_options[@]}" --output /dev/null --write-out '%{http_code}' "$base/nonexistent-route")"

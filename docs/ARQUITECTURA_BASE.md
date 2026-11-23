@@ -8,7 +8,7 @@ Astro genera dos páginas estáticas. `/` inicia el flujo de Google Identity Ser
 | `src/pages/index.astro` | Estados del acceso, montaje del botón y navegación. |
 | `src/scripts/auth.js` | Carga del SDK oficial, botón de Google y lectura de los claims del ID token que devuelve su callback. |
 | `src/scripts/session.js` | Escritura, lectura, caducidad y cierre de la sesión de interfaz. |
-| `src/pages/dashboard.astro` | Mantiene oculto el panel hasta confirmar la sesión local. Expone `#map-module` para la integración posterior. |
+| `src/pages/dashboard.astro` | Mantiene oculto el panel hasta confirmar la sesión local. Expone `#map` para la integración posterior. |
 | `src/scripts/config.js` | Configuración pública común de Google y del prefijo REST. |
 | `src/scripts/api.js` | Transporte HTTP compartido y rutas REST conocidas. |
 
@@ -29,7 +29,7 @@ La sesión local expira con el ID token. El token se procesa en memoria durante 
 
 ## Reparto de módulos
 
-- Mapa. Monta el módulo en `#map-module` y publica la ubicación elegida según los contratos.
+- Mapa. Monta el módulo en `#map` y publica la ubicación elegida según los contratos.
 - Publicación. Consume la ubicación elegida y la sesión vigente, envía el multipart y avisa tras confirmar la creación.
 - Mis reportes. Consulta el listado existente, aplica el filtro de propiedad y publica el cambio cuando se confirma una eliminación.
 - Pruebas e integración continua. Amplía las pruebas aisladas conforme existan los módulos y define el pipeline del equipo.

@@ -17,8 +17,10 @@
     "audit:security": "npm audit --audit-level=high"
   },
   "dependencies": {
+    "@tailwindcss/vite": "^4.3.5",
     "astro": "7.4.5",
-    "leaflet": "^1.9.4"
+    "leaflet": "^1.9.4",
+    "tailwindcss": "^4.3.5"
   },
   "engines": {
     "node": ">=24.16.0 <25",
