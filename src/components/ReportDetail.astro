@@ -1,0 +1,101 @@
+---
+import Icon from './Icon.astro';
+import '../styles/reports.css';
+const categories = ['Documentos', 'Electrónica', 'Ropa', 'Otros'];
+---
+<div id="view-modal" class="detail-modal hidden" role="dialog" aria-modal="true" aria-labelledby="detail-dialog-title">
+  <div class="detail-dialog">
+    <header class="detail-header">
+      <span class="detail-header-mark"><Icon name="box" size={22} /></span>
+      <h2 id="detail-dialog-title">Detalle del reporte</h2>
+      <button id="btn-close-view" class="detail-close" type="button" aria-label="Cerrar detalle del reporte"><Icon name="close" size={21} /></button>
+    </header>
+    <div id="view-modal-content" class="detail-scroll">
+      <p id="detail-unavailable" class="detail-unavailable" role="status" hidden></p>
+      <div id="detail-main" class="detail-main">
+        <div class="detail-media-column">
+          <div class="detail-hero">
+            <img id="detail-hero-image" alt="Foto del objeto reportado" referrerpolicy="no-referrer" decoding="async" hidden />
+            <div id="detail-image-fallback" class="detail-image-fallback"><Icon name="box" size={42} /><span>Foto no disponible</span></div>
+          </div>
+          <div class="detail-publisher">
+            <Icon name="user" size={17} />
+            <div class="detail-publisher-info">
+              <span>Publicado por</span>
+              <p id="detail-publisher">Usuario</p>
+            </div>
+          </div>
+        </div>
+        <div class="detail-information">
+          <div class="detail-badges">
+            <span id="detail-type" class="detail-type" data-type="unknown">Reporte</span>
+            <span id="detail-category" class="detail-category" hidden></span>
+            <span id="detail-own" class="detail-own" hidden><Icon name="user" size={12} />Tu reporte</span>
+          </div>
+
+          <h3 id="detail-title" class="detail-title"></h3>
+          <time id="detail-date" class="detail-date" hidden></time>
+          <p id="detail-retention" class="detail-retention" hidden></p>
+
+          <section id="detail-location-section" class="detail-info-block" hidden>
+            <h4><Icon name="pin" size={16} />Ubicación</h4>
+            <p id="detail-location-text" class="detail-coordinate"></p>
+            <button id="btn-detail-map" class="detail-map-button" type="button">Ver en el mapa<Icon name="arrow" size={16} /></button>
+          </section>
+
+          <section id="detail-contact-section" class="detail-info-block detail-contact">
+            <h4><Icon name="phone" size={16} />Contacto</h4>
+            <p id="detail-contact-note"></p>
+            <a id="btn-whatsapp-action" class="detail-whatsapp" target="_blank" rel="noopener noreferrer" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-1 1v-9.5a9 9 0 0 1 18 0Z"/><path d="M7 10h10M7 14h6"/></svg>Contactar por WhatsApp<Icon name="arrow" size={16} /></a>
+          </section>
+
+          <section id="detail-security-section" class="detail-info-block detail-security" hidden>
+            <h4><Icon name="shield" size={17} />Pregunta de seguridad</h4>
+            <p id="detail-security-question"></p>
+          </section>
+
+          <div id="detail-owner-actions" class="detail-owner-actions" hidden>
+            <button id="btn-detail-recovered" class="detail-recovered" type="button"><Icon name="shield" size={16} />Lo recuperé</button>
+            <button id="btn-detail-edit" class="detail-edit" type="button">Editar</button>
+            <button id="btn-detail-delete" class="detail-delete" type="button">Eliminar reporte</button>
+          </div>
+
+          <form id="detail-edit-form" class="detail-edit-form" hidden>
+            <label for="edit-description">Descripción</label>
+            <input id="edit-description" name="description" type="text" maxlength="30" required />
+            <label for="edit-category">Categoría</label>
+            <select id="edit-category" name="category">
+              {categories.map((value) => <option value={value}>{value}</option>)}
+            </select>
+            <label for="edit-status">Tipo de reporte</label>
+            <select id="edit-status" name="status">
+              <option value="LOST">Perdido</option>
+              <option value="FOUND">Encontrado</option>
+            </select>
+            <p id="edit-error" class="detail-edit-error" role="alert" hidden></p>
+            <div class="detail-edit-actions">
+              <button id="btn-edit-cancel" type="button">Cancelar</button>
+              <button id="btn-edit-save" class="detail-edit-save" type="submit">Guardar cambios</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .detail-unavailable { margin: 1.5rem; padding: 1rem; border-radius: 1rem; background: #fef3c7; color: #92400e; font-weight: 600; text-align: center; }
+  .detail-owner-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1rem; }
+  .detail-owner-actions button { display: inline-flex; align-items: center; gap: 0.4rem; border-radius: 0.75rem; padding: 0.6rem 0.95rem; font-weight: 650; font-size: 0.85rem; border: 1px solid #cbd5e1; background: #fff; color: #1e293b; }
+  .detail-owner-actions .detail-recovered { background: #059669; border-color: #059669; color: #fff; }
+  .detail-owner-actions .detail-delete { color: #dc2626; border-color: #fecaca; }
+  .detail-owner-actions button:disabled { opacity: 0.55; cursor: not-allowed; }
+  .detail-edit-form { display: grid; gap: 0.4rem; margin-top: 1rem; padding: 1rem; border: 1px solid #e2e8f0; border-radius: 1rem; background: #f8fafc; }
+  .detail-edit-form label { font-size: 0.8rem; font-weight: 650; color: #475569; }
+  .detail-edit-form input, .detail-edit-form select { border: 1px solid #cbd5e1; border-radius: 0.6rem; padding: 0.55rem 0.7rem; background: #fff; }
+  .detail-edit-error { color: #dc2626; font-size: 0.82rem; }
+  .detail-edit-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.4rem; }
+  .detail-edit-actions button { border-radius: 0.6rem; padding: 0.5rem 0.9rem; border: 1px solid #cbd5e1; background: #fff; font-weight: 650; }
+  .detail-edit-actions .detail-edit-save { background: #2563eb; border-color: #2563eb; color: #fff; }
+</style>

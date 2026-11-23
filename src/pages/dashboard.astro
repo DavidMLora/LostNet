@@ -1,139 +1,119 @@
 ---
-import Brand from '../components/Brand.astro';
 import Layout from '../layouts/Layout.astro';
-import MapView from '../components/MapView.astro';
-import ReportForm from '../components/ReportForm.astro';
-import MyReports from '../components/MyReports.astro';
+import Icon from '../components/Icon.astro';
+import ReportModal from '../components/ReportModal.astro';
+import ReportDetail from '../components/ReportDetail.astro';
 import '../styles/dashboard.css';
+const categories = [
+  { value: 'Documentos', icon: 'document' },
+  { value: 'Electrónica', icon: 'phone' },
+  { value: 'Ropa', icon: 'shirt' },
+  { value: 'Otros', icon: 'box' },
+];
 ---
-
-<Layout title="Panel">
-  <main class="shell">
-    <p id="session-status" role="status"></p>
-    <noscript><p>Activa JavaScript para consultar tu sesión de LostNet.</p></noscript>
-
-    <div id="dashboard-content" hidden>
-      <header class="dashboard-header">
-        <Brand />
-        <button id="sign-out" type="button">Cerrar sesión</button>
-      </header>
-
-      <div class="dashboard-intro">
-        <p class="eyebrow">Tu espacio</p>
-        <h1>Panel de LostNet</h1>
-        <p id="session-greeting"></p>
-      </div>
-
-      <!-- Aquí entra el módulo de mapa real -->
-      <section id="map-module" aria-labelledby="map-title">
-        <h2 id="map-title" class="eyebrow">Mapa de reportes y puntos seguros</h2>
-        <MapView />
+<Layout title="Explorar · LostNet">
+<main class="lostnet-dashboard" data-panel-expanded="true" data-connection="loading" data-selecting="false">
+  <a class="skip-link" href="#tab-explore">Ir a los reportes</a>
+  <div id="map" aria-label="Mapa de objetos perdidos y puntos seguros"></div>
+  <header class="map-header">
+    <a class="brand" href="/dashboard" aria-label="LostNet, inicio">
+      <span class="brand-mark"><img src="/favicon.jpg" alt="" width="36" height="36" /></span>
+      <span class="brand-type">Lost<span>Net</span></span>
+    </a>
+    <div class="search-bar" role="search">
+      <Icon name="search" size={21} />
+      <label class="sr-only" for="search-input">Buscar objetos perdidos</label>
+      <input id="search-input" type="search" placeholder="¿Qué estás buscando?" autocomplete="off" />
+    </div>
+    <div class="account-actions">
+      <button id="btn-profile" class="account-avatar" aria-label="Abrir mi perfil" aria-controls="panel-you">
+        <span id="account-initials">Tú</span><img id="account-photo" alt="" hidden referrerpolicy="no-referrer" />
+      </button>
+    </div>
+  </header>
+  <div class="category-strip" role="group" aria-label="Filtrar por categoría">
+    <button id="filter-all" class="category-all" aria-pressed="true"><Icon name="layers" size={17} />Todos</button>
+    {categories.map(({ value, icon }) => (
+      <label class="category-chip">
+        <input class="filter-cat sr-only" type="checkbox" value={value} />
+        <span><Icon name={icon} size={17} />{value}</span>
+      </label>
+    ))}
+  </div>
+  <div id="selection-hint" class="selection-hint" role="status" hidden>
+    <Icon name="pin" /><span>Elige en el mapa dónde ocurrió.</span>
+    <button id="btn-cancel-selection" aria-label="Cancelar selección de ubicación"><Icon name="close" size={18} /></button>
+  </div>
+  <aside id="sidebar-menu" class="explore-sheet" aria-label="Panel de LostNet">
+    <button id="btn-sheet-toggle" class="sheet-handle" aria-expanded="true" aria-controls="sheet-content" aria-label="Contraer panel"><span></span></button>
+    <div class="sheet-heading">
+      <div class="sheet-location"><h1 id="sheet-title">Explorar</h1></div>
+      <button id="btn-close-menu" class="icon-button" aria-label="Contraer panel" aria-expanded="true" aria-controls="sheet-content"><Icon name="chevron" size={18} /></button>
+    </div>
+    <div id="sheet-content" class="sheet-content">
+      <section id="panel-explore" class="sheet-panel" role="tabpanel" aria-labelledby="tab-explore" tabindex="0">
+        <div class="quick-filters" role="group" aria-label="Filtros de reportes">
+          <label><input id="filter-mine" class="sr-only" type="checkbox" /><span><Icon name="user" size={16} />Mis reportes</span></label>
+        </div>
+        <div class="results-heading"><h2>Objetos en el mapa <span id="stat-reportes">—</span></h2><button id="btn-clear-filters">Limpiar filtros</button></div>
+        <p id="reports-feedback" class="reports-feedback" role="status">Cargando reportes…</p>
+        <div id="reports-list-container" class="reports-scroll custom-scrollbar"><div id="reports-list" class="reports-list" aria-label="Reportes encontrados" aria-busy="true"><p class="list-message">Cargando reportes…</p></div></div>
+        <div class="safe-summary"><Icon name="shield" size={18} /><span><strong id="stat-seguros">—</strong> puntos seguros en el mapa</span><span class="safe-dot"></span></div>
       </section>
-
-      <!-- Módulo de publicación de reportes (CU-03 / CU-07) -->
-      <section id="report-module" aria-labelledby="report-module-title">
-        <h2 id="report-module-title" class="eyebrow">Publicación de objetos perdidos y encontrados</h2>
-        <ReportForm />
+      <section id="panel-you" class="sheet-panel profile-panel" role="tabpanel" aria-labelledby="tab-you" tabindex="0" hidden>
+        <div class="profile-identity"><div class="profile-avatar"><span id="profile-initials">Tú</span><img id="profile-photo" alt="" hidden referrerpolicy="no-referrer" /></div><h2 id="profile-name">Tu perfil</h2><p id="profile-email"></p></div>
+        <button id="btn-my-reports" class="profile-row"><Icon name="box" /><span>Mis reportes</span><span id="profile-report-count" class="profile-count">—</span><Icon name="arrow" size={17} /></button>
+        <button id="btn-logout" class="profile-row logout-row"><Icon name="logout" /><span>Cerrar sesión</span></button>
       </section>
-
-      <!-- Módulo de gestión de reportes propios (CU-10) -->
-      <section id="my-reports-module" aria-labelledby="my-reports-module-title">
-        <h2 id="my-reports-module-title" class="eyebrow">Mis reportes</h2>
-        <MyReports />
+      <section id="panel-help" class="sheet-panel help-panel" role="tabpanel" aria-labelledby="tab-help" tabindex="0" hidden>
+        <ol class="help-steps">
+          <li><span>01</span><div><h3>Buscar objetos</h3><p>Busca un objeto o filtra por categoría en el mapa.</p></div></li>
+          <li><span>02</span><div><h3>Crear un reporte</h3><p>Pulsa Reportar objeto, elige un punto en el mapa y completa los detalles.</p></div></li>
+          <li><span>03</span><div><h3>Contactar</h3><p>Abre un reporte para ver su detalle y contactar por WhatsApp. Acuerden la entrega en un punto seguro y, al recuperarlo, marca «Lo recuperé».</p></div></li>
+        </ol>
+        <button id="btn-help-report" class="help-report">Reportar objeto<Icon name="arrow" size={18} /></button>
       </section>
     </div>
+    <nav class="sheet-tabs" role="tablist" aria-label="Navegación principal">
+      <button id="tab-explore" data-tab="explore" role="tab" aria-selected="true" aria-controls="panel-explore" tabindex="0"><Icon name="compass" size={21} /><span>Explorar</span></button>
+      <button id="tab-you" data-tab="you" role="tab" aria-selected="false" aria-controls="panel-you" tabindex="-1"><Icon name="user" size={21} /><span>Tú</span></button>
+      <button id="tab-help" data-tab="help" role="tab" aria-selected="false" aria-controls="panel-help" tabindex="-1"><Icon name="help" size={21} /><span>¿Cómo funciona?</span></button>
+    </nav>
+  </aside>
+  <div class="map-controls" aria-label="Controles del mapa">
+    <div class="zoom-controls"><button id="btn-zoom-in" class="icon-button" aria-label="Acercar mapa" title="Acercar"><Icon name="plus" /></button><button id="btn-zoom-out" class="icon-button" aria-label="Alejar mapa" title="Alejar"><Icon name="minus" /></button></div>
+    <button id="btn-gps" class="icon-button" aria-label="Ubicarme en el mapa" title="Ubicarme"><Icon name="gps" size={22} /></button>
+    <button id="btn-refresh" class="icon-button" aria-label="Actualizar reportes" title="Actualizar reportes"><Icon name="refresh" size={21} /></button>
+  </div>
+  <button id="btn-add-report" class="report-action" aria-pressed="false"><Icon name="plus" size={23} /><span id="report-action-label">Reportar objeto</span></button>
+  <div class="map-meta"><div class="map-legend" aria-label="Leyenda del mapa"><span><i class="legend-own"></i>Tus reportes</span><span><i class="legend-other"></i>Otros reportes</span><span><i class="legend-safe"></i>Punto seguro</span></div><div id="status-indicator" class="connection-status" role="status"><span class="status-dot"></span>Conectando…</div></div>
   </main>
-</Layout>
+
+<!-- Creación de reportes: mantiene el contrato y la ubicación elegida en el mapa. -->
+<ReportModal />
+
+
+<!-- Detalle del reporte (HU-01), contacto (HU-02) y recuperación (HU-03). -->
+<ReportDetail />
+
+<div
+  id="toast"
+  role="status"
+  aria-live="polite"
+  class="fixed bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-lg shadow-lg text-sm text-white bg-gray-900 hidden z-[3000]"
+>
+</div>
 
 <script>
-  import { clearSession, getSession } from '../scripts/session.js';
-
-  const content = document.getElementById('dashboard-content');
-  const status = document.getElementById('session-status');
-  const greeting = document.getElementById('session-greeting');
-  const signOut = document.getElementById('sign-out');
-  let expiryTimer;
-
-  function checkSession() {
-    clearTimeout(expiryTimer);
-    const session = getSession();
-    if (!session) {
-      content.hidden = true;
-      greeting.textContent = '';
-      status.textContent = 'Volviendo al inicio de sesión…';
-      window.location.replace('/');
-      return;
-    }
-
-    greeting.textContent = session.user.name ? `Hola, ${session.user.name}.` : 'Sesión de Google activa.';
-    status.textContent = '';
-    content.hidden = false;
-    expiryTimer = setTimeout(checkSession,
-      Math.max(0, Math.min(session.expiresAt - Date.now(), 2_147_483_647)));
-  }
-
-  signOut.addEventListener('click', () => {
-    content.hidden = true;
-    greeting.textContent = '';
-    clearTimeout(expiryTimer);
-    try {
-      clearSession();
-      window.location.replace('/');
-    } catch {
-      status.textContent = 'No se pudo borrar la sesión. Cierra esta pestaña para terminar el acceso.';
-    }
-  });
-
-  window.addEventListener('pagehide', () => {
-    clearTimeout(expiryTimer);
-    content.hidden = true;
-    greeting.textContent = '';
-  });
-  window.addEventListener('pageshow', checkSession);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') checkSession();
-  });
-  checkSession();
+  import "../scripts/ui/app.js";
 </script>
 
 <style>
-  .shell {
-    width: min(100% - 2rem, 65rem);
-    margin-inline: auto;
-    padding-block: 1.5rem 4rem;
-  }
-
-  #session-status:empty { display: none; }
-
-  .dashboard-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 1rem;
-    padding-block-end: 1.5rem;
-    border-block-end: 1px solid var(--line);
-  }
-
-  button {
-    color: var(--ink);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    padding: 0.65rem 0.95rem;
-    font: inherit;
-    font-weight: 650;
-    cursor: pointer;
-  }
-
-  button:hover { border-color: var(--accent); }
-
-  .dashboard-intro { padding-block: 3rem 1.5rem; }
-  .dashboard-intro h1 { margin-block: 0.5rem; font-size: clamp(2rem, 5vw, 3rem); }
-
-  #map-title,
-  #report-module-title { margin-block-end: 0.75rem; }
-
-  #report-module { margin-block-start: 2.5rem; }
-  #my-reports-module { margin-block-start: 2.5rem; }
+  .custom-scrollbar::-webkit-scrollbar { width: 8px; }
+  .custom-scrollbar::-webkit-scrollbar-track { background: #f8fafc; }
+  .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 4px; border: 2px solid #f8fafc; }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover { background-color: #94a3b8; }
+  .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #cbd5e1 #f8fafc; }
 </style>
+
+</Layout>

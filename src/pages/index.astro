@@ -1,41 +1,46 @@
 ---
-import Brand from '../components/Brand.astro';
 import Layout from '../layouts/Layout.astro';
-import '../styles/login.css';
 ---
 
-<Layout title="Iniciar sesión">
-  <main class="login">
-    <section class="login-brand" aria-label="LostNet">
-      <Brand />
-      <div class="login-intro">
-        <p class="eyebrow">Objetos perdidos y encontrados</p>
-        <p class="login-tagline">Encuentra lo que perdiste.</p>
-        <p class="login-summary">Una comunidad para encontrar lo que perdiste y devolver lo que encontraste.</p>
-      </div>
-      <svg class="login-art" viewBox="0 0 320 220" fill="none" aria-hidden="true">
-        <circle cx="205" cy="128" r="28" />
-        <circle cx="205" cy="128" r="55" />
-        <circle cx="205" cy="128" r="85" />
-        <circle cx="205" cy="128" r="114" />
-        <path d="M24 200 90 147l43 16 72-35 54-82 46-23" stroke-dasharray="4 6" />
-        <circle cx="205" cy="128" r="6" fill="currentColor" />
-        <circle cx="90" cy="147" r="4" fill="currentColor" />
-        <circle cx="259" cy="46" r="4" fill="currentColor" />
-      </svg>
-    </section>
+<Layout title="LostNet · Iniciar sesión">
+  <div class="bg-[#F5F7FA] text-slate-800 min-h-screen font-sans flex flex-col justify-between antialiased">
+    <header class="w-full max-w-5xl mx-auto px-4 pt-6 pb-2 flex items-center justify-between">
+      <a href="/" class="flex items-center gap-3 group">
+        <div class="w-10 h-10 bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl flex items-center justify-center shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform">
+          <img src="/favicon.jpg" alt="LostNet" class="w-8 h-8 rounded-full object-cover border border-white" />
+        </div>
+        <span class="text-xl font-bold tracking-tight text-slate-800">Lost<span class="text-blue-600">Net</span></span>
+      </a>
+    </header>
 
-    <section class="login-panel" aria-labelledby="login-title">
-      <div class="login-card">
-        <p class="eyebrow">Tu cuenta</p>
-        <h1 id="login-title">Inicia sesión</h1>
-        <p>Usa tu cuenta de Google para acceder a LostNet.</p>
-        <div id="google-sign-in" aria-label="Acceso con Google"></div>
-        <p id="login-status" class="login-status" role="status"></p>
-        <noscript><p>Activa JavaScript para iniciar sesión con Google.</p></noscript>
+    <main class="flex-1 flex flex-col items-center justify-center p-4">
+      <div class="bg-white p-8 sm:p-10 rounded-[32px] shadow-[0_20px_50px_rgba(0,0,0,0.05)] w-full max-w-[420px] text-center fade-in-up border border-white my-8">
+        <div class="flex justify-center mb-8">
+          <div class="w-20 h-20 bg-gradient-to-br from-blue-600 to-blue-700 rounded-2xl flex items-center justify-center shadow-lg shadow-blue-500/30">
+            <img src="/favicon.jpg" alt="Logotipo de LostNet" class="w-16 h-16 rounded-full object-cover border-2 border-white shadow-md" />
+          </div>
+        </div>
+
+        <h1 class="text-2xl font-bold text-slate-800 mb-3 tracking-tight">Bienvenido a LostNet</h1>
+        <p class="text-slate-400 text-sm mb-8 leading-relaxed px-4">
+          La plataforma para recuperar objetos perdidos.<br />
+          Inicia sesión con tu cuenta de Google para continuar.
+        </p>
+
+        <div class="flex justify-center mb-4 min-h-[44px]">
+          <div id="google-sign-in" class="w-[300px] max-w-full flex justify-center" aria-label="Acceso con Google"></div>
+        </div>
+        <p id="login-status" class="text-xs text-slate-500 min-h-[1rem]" role="status"></p>
+        <noscript><p class="text-xs text-slate-500">Activa JavaScript para iniciar sesión con Google.</p></noscript>
       </div>
-    </section>
-  </main>
+    </main>
+
+    <footer class="w-full border-t border-slate-200/60 bg-white/40 backdrop-blur-sm py-6 px-4 mt-auto">
+      <div class="max-w-5xl mx-auto flex items-center justify-center text-xs text-slate-500">
+        <p>© LostNet · Una comunidad para encontrar lo que perdiste y devolver lo que encontraste.</p>
+      </div>
+    </footer>
+  </div>
 </Layout>
 
 <script>
@@ -76,3 +81,14 @@ import '../styles/login.css';
   });
   void start();
 </script>
+
+<style>
+  .fade-in-up {
+    animation: fadeInUp 0.5s ease-out forwards;
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  @keyframes fadeInUp {
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
