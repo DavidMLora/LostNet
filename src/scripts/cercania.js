@@ -1,5 +1,5 @@
 // HU-04 · Ver solo los reportes a 2.5 km de mí (SCRUM-21)
-// Pareja: Luis Humberto Ramírez Gutiérrez y Abraham Barrientos Esquivel
+// Pareja: Luis Humberto Ramírez Gutiérrez y David Menchaca Lora
 
 export const RADIO_KM = 2.5;
 const RADIO_TIERRA_KM = 6371;
