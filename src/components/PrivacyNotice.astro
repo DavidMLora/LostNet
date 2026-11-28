@@ -1,0 +1,22 @@
+---
+// HU-08 · Aviso de privacidad al iniciar sesión (SCRUM-25)
+---
+<div id="privacy-modal" class="fixed inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden p-4" style="z-index: 3700;" role="dialog" aria-modal="true" aria-labelledby="privacy-title">
+  <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col">
+    <header class="px-6 pt-6 pb-3 border-b border-slate-100">
+      <h2 id="privacy-title" class="text-lg font-bold text-slate-900">Aviso de privacidad de LostNet</h2>
+      <p class="text-xs text-slate-500 mt-1">Léelo antes de usar la plataforma.</p>
+    </header>
+    <div class="px-6 py-4 overflow-y-auto text-sm text-slate-700 space-y-3">
+      <p><strong>Qué datos usamos.</strong> De tu cuenta de Google: nombre, correo e identificador. De cada reporte: la foto, la descripción, la categoría, la ubicación que eliges en el mapa y, si lo escribes, un teléfono de contacto y una pregunta de seguridad.</p>
+      <p><strong>Para qué.</strong> Solo para publicar y mostrar reportes de objetos perdidos y encontrados, avisarte de objetos cercanos y permitir que quien encuentre tu objeto te contacte.</p>
+      <p><strong>Qué ven los demás.</strong> Tu correo aparece enmascarado y tu teléfono solo deja visibles los últimos 4 dígitos. La respuesta de seguridad nunca se muestra.</p>
+      <p><strong>Cuánto tiempo.</strong> Cada reporte se conserva 10 días. Puedes editar o eliminar tus reportes cuando quieras desde «Mis reportes».</p>
+      <p><strong>Ubicación.</strong> El filtro «A 2.5 km de mí» usa la ubicación de tu navegador solo en tu dispositivo y solo si le das permiso.</p>
+    </div>
+    <footer class="px-6 pb-6 pt-3 flex justify-end gap-3 border-t border-slate-100">
+      <button id="btn-privacy-close" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100" hidden>Cerrar</button>
+      <button id="btn-privacy-accept" type="button" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700">Acepto el aviso de privacidad</button>
+    </footer>
+  </div>
+</div>

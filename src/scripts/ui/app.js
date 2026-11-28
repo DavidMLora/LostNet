@@ -6,14 +6,17 @@
  */
 import L from 'leaflet';
 import { api, ENDPOINTS } from '../api.js';
-import { API_BASE_URL } from '../config.js';
 import { getUser, clearSession } from '../session.js';
 import { buildReportFormData } from '../report-form.js';
 import { belongsToUser } from '../my-reports.js';
-import { ACTIVO, RECUPERADO, confirmarRecuperacion, ocultarRecuperados } from '../recovery.js';
+import { marcarRecuperadoLocal, ocultarRecuperadosLocales } from '../recuperados-locales.js';
+import { RADIO_KM, distanciaKm, filtrarCercanos } from '../cercania.js';
+import { debeMostrarAviso, aceptarAviso } from '../aviso-privacidad.js';
+import { createReportCommunity } from './report-community-view.js';
 import { initDashboardUI } from './dashboard-ui.js';
 import { initReportForm } from './report-form-view.js';
 import { createReportDetailView } from './report-detail-view.js';
+import { escapeHtml } from './reports-utils.js';
 import { createReportCard } from './report-cards.js';
 import { createReportPopup } from './report-popup.js';
 import {
@@ -82,6 +85,15 @@ class MapController {
     this.userAccuracy?.remove();
     this.userAccuracy = L.circle([lat, lon], { radius: 20, color: '#3B82F6', fillOpacity: 0.2 }).addTo(this.map);
     this.userMarker = L.circleMarker([lat, lon], { radius: 6, color: '#3B82F6', fillOpacity: 1, stroke: false }).addTo(this.map);
+  }
+
+  setNearbyCircle(active) {
+    this.nearbyCircle?.remove();
+    this.nearbyCircle = null;
+    if (!active || !this.userLocation || !this.map) return;
+    this.nearbyCircle = L.circle([this.userLocation.lat, this.userLocation.lon], {
+      radius: RADIO_KM * 1000, color: '#2563EB', weight: 1.5, fillOpacity: 0.06, dashArray: '6 6',
+    }).addTo(this.map);
   }
 
   flyTo(lat, lon) {
@@ -158,7 +170,7 @@ const initApp = async () => {
 
   const mapController = new MapController('map');
   const dashboardUI = initDashboardUI(currentUser);
-  const state = { reports: [], safePoints: [], filterText: '', categories: new Set(), mine: false };
+  const state = { reports: [], safePoints: [], alerts: [], filterText: '', categories: new Set(), mine: false, nearby: false };
   let selecting = false;
   let loading = false;
   let reportsLoaded = false;
@@ -181,7 +193,8 @@ const initApp = async () => {
   const owns = (report) => belongsToUser(report, currentUser);
   const findReport = (id) => state.reports.find((item) => String(item.id) === String(id));
 
-  const detail = createReportDetailView({ getUser, notify: showToast });
+  const community = createReportCommunity({ getUser, notify: showToast });
+  const detail = createReportDetailView({ getUser, notify: showToast, community });
 
   const setSelected = (report) => {
     selectedKey = getReportKey(report);
@@ -270,15 +283,11 @@ const initApp = async () => {
   };
 
   // ----- LO RECUPERÉ (HU-03) -----
+  // El servidor aún no acepta RECUPERADO (B2): la recuperación se guarda en este navegador.
   const markRecovered = async (report) => {
     if (!owns(report)) return false;
-    const entrada = { id: report.id, user_id: currentUser.sub, status: ACTIVO };
-    const resultado = await confirmarRecuperacion(entrada, { id: currentUser.sub }, {
-      baseUrl: API_BASE_URL,
-      confirmar: () => window.confirm('¿Confirmas que ya recuperaste este objeto?\n\nEl reporte dejará de mostrarse en el mapa.'),
-    });
-    if (resultado === entrada) return false; // el usuario canceló
-    state.reports = state.reports.map((item) => (item === report ? { ...item, status: RECUPERADO } : item));
+    if (!window.confirm('¿Confirmas que ya recuperaste este objeto?\n\nEl reporte dejará de mostrarse en el mapa.')) return false;
+    marcarRecuperadoLocal(currentUser, report.id);
     render();
     showToast('¡Qué bien! El reporte se marcó como recuperado.', 'success');
     return true;
@@ -290,12 +299,17 @@ const initApp = async () => {
   const render = () => {
     mapController.beginSync();
     const term = state.filterText.trim().toLowerCase();
-    const visible = ocultarRecuperados(state.reports).filter((report) => {
+    let visible = ocultarRecuperadosLocales(state.reports, currentUser).filter((report) => {
       if (term && !getReportTitle(report).toLowerCase().includes(term)) return false;
       if (state.categories.size && !state.categories.has(normalizeCategory(getReportCategory(report)))) return false;
       if (state.mine && !owns(report)) return false;
       return true;
     });
+    // HU-04: solo los reportes a 2.5 km (sin ubicación, filtrarCercanos devuelve todos).
+    if (state.nearby && mapController.userLocation) {
+      const conCoordenadas = visible.map((report) => ({ report, ...getReportCoordinates(report) })).filter((item) => item.lat != null);
+      visible = filtrarCercanos(conCoordenadas, mapController.userLocation).map((item) => item.report);
+    }
 
     ui.list?.replaceChildren();
     if (!reportsLoaded && loading) showListState('loading');
@@ -337,7 +351,7 @@ const initApp = async () => {
     }
     ui.list?.setAttribute('aria-busy', String(loading));
     if ($('profile-report-count')) {
-      $('profile-report-count').textContent = ocultarRecuperados(state.reports).filter(owns).length;
+      $('profile-report-count').textContent = ocultarRecuperadosLocales(state.reports, currentUser).filter(owns).length;
     }
   };
 
@@ -354,16 +368,18 @@ const initApp = async () => {
     dashboardUI.setConnection('loading');
     ui.refresh?.setAttribute('aria-busy', 'true');
     render();
-    const [reportsRes, safeRes, configRes] = await Promise.allSettled([
+    const [reportsRes, safeRes, configRes, alertsRes] = await Promise.allSettled([
       api.get(ENDPOINTS.REPORTES),
       api.get(ENDPOINTS.PUNTOS_SEGUROS),
       api.get(ENDPOINTS.CONFIG),
+      api.get(ENDPOINTS.ALERTAS, { email: currentUser.email }),
     ]);
     if (current !== generation) return;
 
     reportsError = reportsRes.status !== 'fulfilled' || !Array.isArray(reportsRes.value);
     safeError = safeRes.status !== 'fulfilled' || !Array.isArray(safeRes.value);
     if (configRes.status === 'fulfilled') mapController.setColors(configRes.value?.colores_mapa);
+    if (alertsRes.status === 'fulfilled' && Array.isArray(alertsRes.value)) state.alerts = alertsRes.value;
     if (!reportsError) {
       state.reports = uniqueReports(reportsRes.value).map((raw) => ({
         ...raw,
@@ -385,6 +401,7 @@ const initApp = async () => {
     setStatus(!offline ? 'En línea' : reportsError && safeError ? 'Sin conexión' : 'Conexión parcial');
     ui.refresh?.setAttribute('aria-busy', 'false');
     render();
+    refreshBadge();
   };
 
   // ----- PUBLICAR (CU-03 / CU-07) -----
@@ -400,7 +417,7 @@ const initApp = async () => {
     getUser,
     publish: ({ user, fields, photo }) => {
       const description = String(fields.get('description') ?? '').trim();
-      return api.post(ENDPOINTS.REPORTAR, buildReportFormData({
+      const formData = buildReportFormData({
         user,
         status: fields.get('status'),
         title: description,
@@ -412,7 +429,11 @@ const initApp = async () => {
         phone: fields.get('phone') ?? '',
         securityQuestion: fields.get('security_question') ?? '',
         securityAnswer: fields.get('security_answer') ?? '',
-      }));
+      });
+      // HU-10: recompensa opcional solo en objetos perdidos.
+      const reward = Number(fields.get('reward'));
+      if (formData.get('status') === 'LOST' && Number.isFinite(reward) && reward > 0) formData.set('reward', String(Math.round(reward)));
+      return api.post(ENDPOINTS.REPORTAR, formData);
     },
     onPublished: () => setTimeout(loadData, 1500),
     onChangeLocation: () => {
@@ -450,6 +471,9 @@ const initApp = async () => {
   const updateLocation = (position, center = true) => {
     mapController.updateUserLocation(position.coords.latitude, position.coords.longitude);
     if (center && mapController.userLocation) mapController.flyTo(mapController.userLocation.lat, mapController.userLocation.lon);
+    mapController.setNearbyCircle(state.nearby);
+    if (state.nearby) render();
+    refreshBadge();
   };
   ui.gps?.addEventListener('click', () => {
     if (!navigator.geolocation) { showToast('Este navegador no ofrece ubicación.', 'warning'); return; }
@@ -475,6 +499,117 @@ const initApp = async () => {
     });
   });
 
+  // ----- CERCA DE MÍ (HU-04) -----
+  const nearbyInput = $('filter-nearby');
+  const setNearby = (active) => {
+    state.nearby = active;
+    if (nearbyInput) nearbyInput.checked = active;
+    mapController.setNearbyCircle(active);
+    render();
+  };
+  nearbyInput?.addEventListener('change', (event) => {
+    if (!event.target.checked) { setNearby(false); return; }
+    if (mapController.userLocation) { setNearby(true); return; }
+    event.target.checked = false;
+    if (!navigator.geolocation) { showToast('Este navegador no ofrece ubicación; seguimos mostrando todos los reportes.', 'warning'); return; }
+    navigator.geolocation.getCurrentPosition(
+      (position) => { updateLocation(position); setNearby(true); },
+      // CA2: sin permiso se siguen viendo todos los reportes y se explica cómo darlo.
+      () => showToast('Sin permiso de ubicación seguimos mostrando todos los reportes. Actívalo en la configuración del navegador.', 'warning'),
+      { timeout: 10000 },
+    );
+  });
+  $('btn-clear-filters')?.addEventListener('click', () => { if (state.nearby) setNearby(false); });
+
+  // ----- ALERTAS Y REPORTES CERCANOS (HU-05) -----
+  const drawer = $('notifications-menu');
+  const badge = $('badge-notifications');
+  const nearbyReports = () => {
+    if (!mapController.userLocation) return [];
+    return ocultarRecuperadosLocales(state.reports, currentUser).filter((report) => {
+      const coords = getReportCoordinates(report);
+      return coords && !owns(report) && distanciaKm(mapController.userLocation, coords) <= RADIO_KM;
+    });
+  };
+  function refreshBadge() {
+    badge?.classList.toggle('hidden', !state.alerts.length && !nearbyReports().length);
+  }
+  const timeAgo = (unixSecs) => {
+    const diff = Math.max(0, Math.floor(Date.now() / 1000) - Number(unixSecs || 0));
+    if (diff < 60) return 'Ahora';
+    if (diff < 3600) return `Hace ${Math.floor(diff / 60)} min`;
+    if (diff < 86400) return `Hace ${Math.floor(diff / 3600)} h`;
+    return `Hace ${Math.floor(diff / 86400)} d`;
+  };
+  const populateNotifications = () => {
+    const listNode = $('notifications-list');
+    if (!listNode) return;
+    const items = state.alerts.map((alert) => ({
+      icon: '🔔', title: alert.title || 'Notificación', body: alert.message || '', ts: Number(alert.timestamp) || 0,
+      lat: alert.lat_objeto ?? null, lon: alert.lon_objeto ?? null, report: null,
+    }));
+    nearbyReports().forEach((report) => {
+      const coords = getReportCoordinates(report);
+      const km = distanciaKm(mapController.userLocation, coords);
+      items.push({ icon: '📍', title: `Cerca de ti: ${getReportTitle(report)}`, body: `A ${km.toFixed(1)} km de tu ubicación`, ts: Number(report.timestamp) || 0, lat: coords.lat, lon: coords.lon, report });
+    });
+    items.sort((a, b) => b.ts - a.ts);
+    if (!items.length) {
+      listNode.innerHTML = '<p class="list-message">No tienes notificaciones por ahora. Activa tu ubicación para ver reportes cercanos.</p>';
+      return;
+    }
+    listNode.replaceChildren(...items.map((item) => {
+      const button = document.createElement('button');
+      button.className = 'notification-item';
+      button.innerHTML = `<span class="notif-icon" aria-hidden="true">${item.icon}</span><span class="flex-1 min-w-0"><strong class="truncate">${escapeHtml(item.title)}</strong><span class="notif-body">${escapeHtml(item.body)}</span><small>${item.ts ? timeAgo(item.ts) : ''}</small></span><span aria-hidden="true">›</span>`;
+      button.addEventListener('click', () => {
+        setNotificationsOpen(false);
+        if (item.report) locate(item.report);
+        else if (item.lat != null && item.lon != null) mapController.flyTo(item.lat, item.lon);
+      });
+      return button;
+    }));
+  };
+  let drawerReturnFocus = null;
+  const setNotificationsOpen = (open) => {
+    if (!drawer || open === !drawer.hidden) return;
+    if (open) drawerReturnFocus = document.activeElement;
+    drawer.hidden = !open;
+    drawer.inert = !open;
+    if ($('notifications-backdrop')) $('notifications-backdrop').hidden = !open;
+    $('btn-notifications-sidebar')?.setAttribute('aria-expanded', String(open));
+    if (open) { populateNotifications(); badge?.classList.add('hidden'); $('btn-close-notifications')?.focus(); }
+    else drawerReturnFocus?.focus?.();
+  };
+  $('btn-notifications-sidebar')?.addEventListener('click', () => setNotificationsOpen(true));
+  $('btn-profile-alerts')?.addEventListener('click', () => setNotificationsOpen(true));
+  $('btn-close-notifications')?.addEventListener('click', () => setNotificationsOpen(false));
+  $('notifications-backdrop')?.addEventListener('click', () => setNotificationsOpen(false));
+
+  // ----- MI HONOR Y REPUTACIÓN (HU-09) -----
+  $('btn-my-honor')?.addEventListener('click', () => community.openProfile({ raw_email: currentUser.email, name: currentUser.name }));
+
+  // ----- AVISO DE PRIVACIDAD (HU-08) -----
+  const privacy = $('privacy-modal');
+  const showPrivacy = (required) => {
+    if (!privacy) return;
+    privacy.dataset.required = String(required);
+    $('btn-privacy-close').hidden = required;
+    $('btn-privacy-accept').hidden = !required;
+    privacy.classList.remove('hidden');
+    $(required ? 'btn-privacy-accept' : 'btn-privacy-close')?.focus();
+  };
+  $('btn-privacy-accept')?.addEventListener('click', () => {
+    try { aceptarAviso(currentUser); } catch { /* sin almacenamiento: se volverá a mostrar */ }
+    privacy?.classList.add('hidden');
+  });
+  $('btn-privacy-close')?.addEventListener('click', () => privacy?.classList.add('hidden'));
+  $('btn-privacy')?.addEventListener('click', () => showPrivacy(false));
+  $('btn-help-privacy')?.addEventListener('click', () => showPrivacy(false));
+  let mustAccept;
+  try { mustAccept = debeMostrarAviso(currentUser); } catch { mustAccept = true; }
+  if (mustAccept) showPrivacy(true);
+
   // ----- DIÁLOGOS ACCESIBLES -----
   const dialogs = [ui.reportModal, $('view-modal')].filter(Boolean);
   dialogs.forEach((modal) => {
@@ -495,7 +630,10 @@ const initApp = async () => {
   document.addEventListener('keydown', (event) => {
     const active = [...dialogs].reverse().find((dialog) => !dialog.classList.contains('hidden'));
     if (event.key === 'Escape') {
-      if (active) active.classList.add('hidden');
+      if (privacy && !privacy.classList.contains('hidden')) {
+        if (privacy.dataset.required !== 'true') privacy.classList.add('hidden');
+      } else if (drawer && !drawer.hidden) setNotificationsOpen(false);
+      else if (active) active.classList.add('hidden');
       else if (selecting) setSelection(false);
       else return;
       event.preventDefault();

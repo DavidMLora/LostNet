@@ -9,6 +9,8 @@ export const initReportForm = ({ getUser, publish, onPublished, onChangeLocation
   const description = byId('report-description');
   const latitude = byId('input-lat');
   const longitude = byId('input-lon');
+  const rewardGroup = byId('report-reward-group');
+  const rewardInput = byId('report-reward');
   const submitButton = byId('btn-submit-report');
   const submitLabel = byId('report-submit-label');
   const submitSpinner = byId('report-submit-spinner');
@@ -34,6 +36,12 @@ export const initReportForm = ({ getUser, publish, onPublished, onChangeLocation
   form.noValidate = true;
 
   const checkedValue = (name) => form.querySelector(`input[name="${name}"]:checked`)?.value;
+
+  const updateRewardVisibility = () => {
+    const isLost = checkedValue('status') === 'LOST';
+    if (rewardGroup) rewardGroup.hidden = !isLost;
+    if (!isLost && rewardInput) rewardInput.value = '';
+  };
 
   const setFormError = (message = '') => {
     if (!formError) return;
@@ -232,6 +240,7 @@ export const initReportForm = ({ getUser, publish, onPublished, onChangeLocation
     setFormError();
     updateCount();
     resetAnswerVisibility();
+    updateRewardVisibility();
   };
 
   const updateViewport = () => {
@@ -282,6 +291,7 @@ export const initReportForm = ({ getUser, publish, onPublished, onChangeLocation
         ? `${Number(latitude.value).toFixed(5)}, ${Number(longitude.value).toFixed(5)}`
         : 'Ubicación pendiente. Vuelve al mapa para seleccionar un punto.';
     }
+    updateRewardVisibility();
     modal.classList.remove('hidden');
     syncViewport();
   };
@@ -324,6 +334,7 @@ export const initReportForm = ({ getUser, publish, onPublished, onChangeLocation
   form.querySelectorAll('input[name="status"]').forEach((radio) => radio.addEventListener('change', () => {
     touched.add('status'); 
     validateStatus();
+    updateRewardVisibility();
   }));
   byId('btn-toggle-answer')?.addEventListener('click', () => {
     const answer = byId('report-security-answer');
@@ -405,6 +416,7 @@ export const initReportForm = ({ getUser, publish, onPublished, onChangeLocation
 
   updateCount();
   resetAnswerVisibility();
+  updateRewardVisibility();
   syncViewport();
   return { open, close, isSubmitting: () => submitting };
 };

@@ -3,6 +3,8 @@ import Layout from '../layouts/Layout.astro';
 import Icon from '../components/Icon.astro';
 import ReportModal from '../components/ReportModal.astro';
 import ReportDetail from '../components/ReportDetail.astro';
+import UserProfileModal from '../components/UserProfileModal.astro';
+import PrivacyNotice from '../components/PrivacyNotice.astro';
 import '../styles/dashboard.css';
 const categories = [
   { value: 'Documentos', icon: 'document' },
@@ -26,6 +28,9 @@ const categories = [
       <input id="search-input" type="search" placeholder="¿Qué estás buscando?" autocomplete="off" />
     </div>
     <div class="account-actions">
+      <button id="btn-notifications-sidebar" class="icon-button alert-button" title="Alertas cercanas" aria-label="Abrir alertas cercanas" aria-controls="notifications-menu" aria-expanded="false">
+        <Icon name="bell" size={22} /><span id="badge-notifications" class="notification-dot hidden"></span>
+      </button>
       <button id="btn-profile" class="account-avatar" aria-label="Abrir mi perfil" aria-controls="panel-you">
         <span id="account-initials">Tú</span><img id="account-photo" alt="" hidden referrerpolicy="no-referrer" />
       </button>
@@ -53,6 +58,7 @@ const categories = [
     <div id="sheet-content" class="sheet-content">
       <section id="panel-explore" class="sheet-panel" role="tabpanel" aria-labelledby="tab-explore" tabindex="0">
         <div class="quick-filters" role="group" aria-label="Filtros de reportes">
+          <label><input id="filter-nearby" class="sr-only" type="checkbox" /><span><Icon name="gps" size={16} />A 2.5 km de mí</span></label>
           <label><input id="filter-mine" class="sr-only" type="checkbox" /><span><Icon name="user" size={16} />Mis reportes</span></label>
         </div>
         <div class="results-heading"><h2>Objetos en el mapa <span id="stat-reportes">—</span></h2><button id="btn-clear-filters">Limpiar filtros</button></div>
@@ -63,6 +69,9 @@ const categories = [
       <section id="panel-you" class="sheet-panel profile-panel" role="tabpanel" aria-labelledby="tab-you" tabindex="0" hidden>
         <div class="profile-identity"><div class="profile-avatar"><span id="profile-initials">Tú</span><img id="profile-photo" alt="" hidden referrerpolicy="no-referrer" /></div><h2 id="profile-name">Tu perfil</h2><p id="profile-email"></p></div>
         <button id="btn-my-reports" class="profile-row"><Icon name="box" /><span>Mis reportes</span><span id="profile-report-count" class="profile-count">—</span><Icon name="arrow" size={17} /></button>
+        <button id="btn-my-honor" class="profile-row"><Icon name="shield" /><span>Mi honor y reputación</span><Icon name="arrow" size={17} /></button>
+        <button id="btn-profile-alerts" class="profile-row"><Icon name="bell" /><span>Mis alertas cercanas</span><Icon name="arrow" size={17} /></button>
+        <button id="btn-privacy" class="profile-row"><Icon name="document" /><span>Aviso de privacidad</span><Icon name="arrow" size={17} /></button>
         <button id="btn-logout" class="profile-row logout-row"><Icon name="logout" /><span>Cerrar sesión</span></button>
       </section>
       <section id="panel-help" class="sheet-panel help-panel" role="tabpanel" aria-labelledby="tab-help" tabindex="0" hidden>
@@ -70,8 +79,10 @@ const categories = [
           <li><span>01</span><div><h3>Buscar objetos</h3><p>Busca un objeto o filtra por categoría en el mapa.</p></div></li>
           <li><span>02</span><div><h3>Crear un reporte</h3><p>Pulsa Reportar objeto, elige un punto en el mapa y completa los detalles.</p></div></li>
           <li><span>03</span><div><h3>Contactar</h3><p>Abre un reporte para ver su detalle y contactar por WhatsApp. Acuerden la entrega en un punto seguro y, al recuperarlo, marca «Lo recuperé».</p></div></li>
+          <li><span>04</span><div><h3>Cerca de mí y alertas</h3><p>Activa «A 2.5 km de mí» para ver solo lo cercano; la campana muestra tus alertas y los reportes cerca de ti.</p></div></li>
         </ol>
         <button id="btn-help-report" class="help-report">Reportar objeto<Icon name="arrow" size={18} /></button>
+        <button id="btn-help-privacy" class="privacy-link" type="button">Aviso de privacidad</button>
       </section>
     </div>
     <nav class="sheet-tabs" role="tablist" aria-label="Navegación principal">
@@ -87,14 +98,66 @@ const categories = [
   </div>
   <button id="btn-add-report" class="report-action" aria-pressed="false"><Icon name="plus" size={23} /><span id="report-action-label">Reportar objeto</span></button>
   <div class="map-meta"><div class="map-legend" aria-label="Leyenda del mapa"><span><i class="legend-own"></i>Tus reportes</span><span><i class="legend-other"></i>Otros reportes</span><span><i class="legend-safe"></i>Punto seguro</span></div><div id="status-indicator" class="connection-status" role="status"><span class="status-dot"></span>Conectando…</div></div>
+  <div id="notifications-backdrop" class="drawer-backdrop" hidden></div>
+  <aside id="notifications-menu" class="notifications-drawer" role="dialog" aria-modal="true" aria-labelledby="notifications-title" hidden inert>
+    <div class="drawer-heading"><span class="drawer-icon"><Icon name="bell" size={22} /></span><div><h2 id="notifications-title">Notificaciones</h2><p>Alertas, reportes cercanos y más</p></div><button id="btn-close-notifications" class="icon-button" aria-label="Cerrar notificaciones"><Icon name="close" /></button></div>
+    <div class="drawer-note"><Icon name="gps" size={18} /><p>Activa tu ubicación para descubrir los reportes de tu zona.</p></div>
+    <div id="notifications-list" class="notifications-list custom-scrollbar"><p class="list-message">No tienes notificaciones por ahora.</p></div>
+  </aside>
   </main>
 
 <!-- Creación de reportes: mantiene el contrato y la ubicación elegida en el mapa. -->
 <ReportModal />
 
 
-<!-- Detalle del reporte (HU-01), contacto (HU-02) y recuperación (HU-03). -->
+<!-- Detalle (HU-01), contacto (HU-02), recuperación (HU-03), comentarios (HU-06) y recompensa (HU-10). -->
 <ReportDetail />
+
+<!-- Perfil y reputación (HU-09) -->
+<UserProfileModal />
+
+<!-- Denunciar publicación (HU-07) -->
+<div id="report-fake-modal" class="fixed inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden p-4" style="z-index: 3600;" role="dialog" aria-modal="true" aria-labelledby="fake-modal-title">
+  <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100">
+    <div class="flex items-start justify-between gap-3 mb-4">
+      <div>
+        <h3 id="fake-modal-title" class="text-lg font-bold text-slate-900 leading-tight">Reportar como falso o inapropiado</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Selecciona el motivo del reporte</p>
+      </div>
+      <button id="btn-close-fake-modal" type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition" aria-label="Cerrar">✕</button>
+    </div>
+
+    <div id="fake-reason-options" class="space-y-2.5 mb-6">
+      <label class="flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200 hover:border-red-300 hover:bg-red-50/40 cursor-pointer transition has-[:checked]:border-red-500 has-[:checked]:bg-red-50/70">
+        <input type="radio" name="fake_reason" value="Reporte falso" class="accent-red-600 w-4 h-4" checked />
+        <span class="text-sm font-semibold text-slate-800">Reporte falso</span>
+      </label>
+
+      <label class="flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200 hover:border-red-300 hover:bg-red-50/40 cursor-pointer transition has-[:checked]:border-red-500 has-[:checked]:bg-red-50/70">
+        <input type="radio" name="fake_reason" value="Contenido inapropiado" class="accent-red-600 w-4 h-4" />
+        <span class="text-sm font-semibold text-slate-800">Contenido inapropiado</span>
+      </label>
+
+      <label class="flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200 hover:border-red-300 hover:bg-red-50/40 cursor-pointer transition has-[:checked]:border-red-500 has-[:checked]:bg-red-50/70">
+        <input type="radio" name="fake_reason" value="Imagen sospechosa" class="accent-red-600 w-4 h-4" />
+        <span class="text-sm font-semibold text-slate-800">Imagen sospechosa</span>
+      </label>
+
+      <label class="flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200 hover:border-red-300 hover:bg-red-50/40 cursor-pointer transition has-[:checked]:border-red-500 has-[:checked]:bg-red-50/70">
+        <input type="radio" name="fake_reason" value="Información engañosa" class="accent-red-600 w-4 h-4" />
+        <span class="text-sm font-semibold text-slate-800">Información engañosa</span>
+      </label>
+    </div>
+
+    <div class="flex items-center justify-end gap-2.5">
+      <button id="btn-cancel-fake-modal" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">Cancelar</button>
+      <button id="btn-submit-fake-report" type="button" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 transition shadow-sm">Reportar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Aviso de privacidad (HU-08) -->
+<PrivacyNotice />
 
 <div
   id="toast"
@@ -114,6 +177,7 @@ const categories = [
   .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 4px; border: 2px solid #f8fafc; }
   .custom-scrollbar::-webkit-scrollbar-thumb:hover { background-color: #94a3b8; }
   .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #cbd5e1 #f8fafc; }
+  .privacy-link { margin-top: .75rem; background: none; border: 0; color: #2563eb; font-weight: 600; text-decoration: underline; cursor: pointer; }
 </style>
 
 </Layout>
