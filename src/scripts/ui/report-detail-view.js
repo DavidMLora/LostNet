@@ -45,7 +45,7 @@ export const telefonoDeContacto = (report) => {
   return digits.length === 10 ? digits : '';
 };
 
-export const createReportDetailView = ({ getUser, notify } = {}) => {
+export const createReportDetailView = ({ getUser, notify, community } = {}) => {
   const modal = byId('view-modal');
   const editForm = byId('detail-edit-form');
   let api = null;
@@ -56,7 +56,7 @@ export const createReportDetailView = ({ getUser, notify } = {}) => {
   const user = () => { try { return getUser?.() || null; } catch { return null; } };
   const safeNotify = (message, type) => { try { notify?.(message, type); } catch { /* sin toast */ } };
   const isOwner = (report) => Boolean(report && belongsToUser(report, user()));
-  const close = () => { modal?.classList.add('hidden'); hide('detail-edit-form', true); };
+  const close = () => { modal?.classList.add('hidden'); hide('detail-edit-form', true); community?.close(); };
 
   const setBusy = (value) => {
     busy = value;
@@ -113,7 +113,7 @@ export const createReportDetailView = ({ getUser, notify } = {}) => {
       text('detail-unavailable', detalle.mensaje);
       hide('detail-unavailable', false);
       hide('detail-main', true);
-      return;
+      return false;
     }
     hide('detail-unavailable', true);
     hide('detail-main', false);
@@ -168,14 +168,17 @@ export const createReportDetailView = ({ getUser, notify } = {}) => {
     hide('btn-detail-recovered', report.status === 'RECUPERADO');
     hide('detail-edit-form', true);
     showImage(detalle.foto === FOTO_GENERICA ? '' : detalle.foto);
+    return true;
   };
 
   const open = (report, { kind = 'report' } = {}) => {
     if (!modal || !report) return;
     current = { report, kind };
     byId('view-modal-content')?.scrollTo?.(0, 0);
+    let available = true;
     if (kind === 'safe') openSafePoint(report);
-    else openReport(report);
+    else available = openReport(report);
+    community?.open(report, { kind, owner: isOwner(report), available });
     setBusy(false);
     modal.classList.remove('hidden');
   };
@@ -243,7 +246,7 @@ export const createReportDetailView = ({ getUser, notify } = {}) => {
   });
 
   const controller = {
-    init(apiService, nextActions = {}) { api = apiService; actions = nextActions; return controller; },
+    init(apiService, nextActions = {}) { api = apiService; actions = nextActions; community?.init(apiService); return controller; },
     open,
     close,
   };

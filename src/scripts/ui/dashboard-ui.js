@@ -109,6 +109,7 @@ export const initDashboardUI = (currentUser) => {
     }
     clearCategories();
     uncheck(byId('filter-mine'));
+    uncheck(byId('filter-nearby'));
   });
   byId('btn-my-reports')?.addEventListener('click', () => {
     const mine = byId('filter-mine');
